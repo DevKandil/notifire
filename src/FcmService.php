@@ -462,7 +462,7 @@ class FcmService implements FcmServiceInterface
      * @return string The access token
      * @throws Exception When credentials file is missing or token retrieval fails
      */
-    private function getGoogleAccessToken(): string
+    protected function getGoogleAccessToken(): string
     {
         try {
             $credentialsFilePath = config('fcm.credentials_path');
