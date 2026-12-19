@@ -66,6 +66,10 @@ trait HasFcm
             $notification->withColor($options['color']);
         }
 
+        if (isset($options['badge'])) {
+            $notification->withBadge($options['badge']);
+        }
+
         if (isset($options['data'])) {
             $notification->withAdditionalData($options['data']);
         }

@@ -53,6 +53,7 @@ class FcmChannel
                     ->withAdditionalData($message->data)
                     ->withPriority($message->priority)
                     ->withSound($message->sound)
+                    ->withBadge($message->badge)
                     ->withImage($message->image)
                     ->withIcon($message->icon)
                     ->withClickAction($message->clickAction);
