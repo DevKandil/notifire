@@ -13,6 +13,7 @@ class FcmMessage
     public ?string $icon = null;
     public ?string $color = null;
     public ?string $sound = null;
+    public ?int $badge = null;
     public ?array $data = [];
     public MessagePriority $priority;
     public string|array|null $topics = null;
@@ -56,6 +57,12 @@ class FcmMessage
     public function sound(string $sound): static
     {
         $this->sound = $sound;
+        return $this;
+    }
+
+    public function badge(int $count): static
+    {
+        $this->badge = $count;
         return $this;
     }
 

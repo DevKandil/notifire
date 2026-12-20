@@ -70,6 +70,13 @@ class FcmService implements FcmServiceInterface
     private ?string $sound = null;
 
     /**
+     * The badge count to show on the app icon (iOS)
+     *
+     * @var int|null
+     */
+    private ?int $badge = null;
+
+    /**
      * The notification priority level
      *
      * @var MessagePriority
@@ -194,6 +201,19 @@ class FcmService implements FcmServiceInterface
     public function withSound(?string $sound): static
     {
         $this->sound = $sound;
+
+        return $this;
+    }
+
+    /**
+     * Set the badge count to show on the app icon (iOS)
+     *
+     * @param ?int $badge The badge count, 0 removes the badge, null leaves it unchanged
+     * @return static
+     */
+    public function withBadge(?int $badge): static
+    {
+        $this->badge = $badge;
 
         return $this;
     }
@@ -347,6 +367,10 @@ class FcmService implements FcmServiceInterface
                     ];
                 }
 
+                if ($this->badge !== null) {
+                    $fields['message']['apns']['payload']['aps']['badge'] = $this->badge;
+                }
+
                 if ($this->additionalData) {
                     $fields['message']['data'] = $this->additionalData;
                     // Merge additionalData into webpush data field as well
@@ -462,7 +486,7 @@ class FcmService implements FcmServiceInterface
      * @return string The access token
      * @throws Exception When credentials file is missing or token retrieval fails
      */
-    private function getGoogleAccessToken(): string
+    protected function getGoogleAccessToken(): string
     {
         try {
             $credentialsFilePath = config('fcm.credentials_path');
@@ -605,6 +629,10 @@ class FcmService implements FcmServiceInterface
                 $fields['message']['webpush']['fcm_options'] = [
                     'link' => $webpushLink
                 ];
+            }
+
+            if ($this->badge !== null) {
+                $fields['message']['apns']['payload']['aps']['badge'] = $this->badge;
             }
 
             if ($this->additionalData) {

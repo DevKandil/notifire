@@ -273,6 +273,7 @@ public function toFcm($notifiable)
     return FcmMessage::create('New Message', 'You have a new message')
         ->image('https://example.com/image.jpg')
         ->sound('default')
+        ->badge(3)
         ->clickAction('OPEN_ACTIVITY')
         ->icon('notification_icon')
         ->color('#FF5733')
@@ -426,6 +427,7 @@ The NotiFire package provides several options to customize your notifications:
 | Icon | `withIcon()` | Sets an icon to display with the notification |
 | Color | `withColor()` | Sets the color for the notification (in hexadecimal format, e.g., #FF5733) |
 | Sound | `withSound()` | Sets the sound to play when the notification is received |
+| Badge | `withBadge()` | Sets the badge count on the app icon on iOS (`0` removes the badge) |
 | Click Action | `withClickAction()` | Sets the action to perform when notification is clicked |
 | Priority | `withPriority()` | Sets the notification priority level |
 | Additional Data | `withAdditionalData()` | Sets additional data to send with the notification |
@@ -439,6 +441,7 @@ $options = [
     'click_action' => 'OPEN_ACTIVITY',
     'icon' => 'notification_icon',
     'color' => '#FF5733',
+    'badge' => 3,
     'data' => ['key' => 'value'],
     'priority' => MessagePriority::HIGH
 ];
