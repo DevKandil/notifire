@@ -28,21 +28,12 @@ Contributions are welcome and will be fully credited.
 
 Before submitting a pull request, please ensure all tests pass:
 
-1. Set up your Firebase project and obtain the credentials JSON file
-2. Configure your `.env` file with the required Firebase variable:
-```env
-FIREBASE_PROJECT_ID=your-project-id
-```
-
-3. Place your Firebase service account credentials JSON file in your Laravel storage directory:
-```
-/storage/firebase.json
-```
-
-4. Run the tests:
 ```bash
+composer install
 composer test
 ```
+
+The tests fake the FCM API, so you don't need a Firebase project or credentials to run them.
 
 ## Security
 

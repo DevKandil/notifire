@@ -5,7 +5,8 @@ namespace DevKandil\NotiFire\Tests\Unit;
 use DevKandil\NotiFire\Enums\MessagePriority;
 use DevKandil\NotiFire\FcmService;
 use DevKandil\NotiFire\Tests\TestCase;
-use Google_Client;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
@@ -18,7 +19,14 @@ class FcmServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->fcmService = new FcmService();
+
+        // Skip the Google OAuth exchange; the FCM API itself is faked with Http::fake()
+        $this->fcmService = new class extends FcmService {
+            protected function getGoogleAccessToken(): string
+            {
+                return 'test-access-token';
+            }
+        };
         $this->testToken = config('fcm.test_token');
     }
 
@@ -48,9 +56,9 @@ class FcmServiceTest extends TestCase
     #[Test]
     public function it_fails_to_send_notification_with_empty_token()
     {
-        Log::shouldReceive('warning')
+        Log::shouldReceive('log')
             ->once()
-            ->with('Empty FCM token provided');
+            ->with('warning', 'Empty FCM token provided', []);
 
         $result = $this->fcmService->sendNotification('');
         $this->assertFalse($result);
@@ -59,18 +67,6 @@ class FcmServiceTest extends TestCase
     #[Test]
     public function it_sends_notification_successfully()
     {
-        // Mock Google_Client
-        $googleClient = Mockery::mock(Google_Client::class);
-        $googleClient->shouldReceive('setAuthConfig')->once();
-        $googleClient->shouldReceive('addScope')->once();
-        $googleClient->shouldReceive('refreshTokenWithAssertion')->once();
-        $googleClient->shouldReceive('getAccessToken')
-            ->once()
-            ->andReturn(['access_token' => 'test-access-token']);
-
-        $this->app->instance(Google_Client::class, $googleClient);
-
-        // Mock successful API response
         $this->mockSuccessfulApiCall();
 
         $result = $this->fcmService
@@ -79,28 +75,22 @@ class FcmServiceTest extends TestCase
             ->sendNotification($this->testToken);
 
         $this->assertTrue($result);
+        Http::assertSent(function (Request $request) {
+            return $request->url() === 'https://fcm.googleapis.com/v1/projects/test-project-id/messages:send'
+                && $request->hasHeader('Authorization', 'Bearer test-access-token')
+                && $request['message']['token'] === $this->testToken
+                && $request['message']['notification'] === ['title' => 'Test Title', 'body' => 'Test Body'];
+        });
     }
 
     #[Test]
     public function it_handles_api_error()
     {
-        // Mock Google_Client
-        $googleClient = Mockery::mock(Google_Client::class);
-        $googleClient->shouldReceive('setAuthConfig')->once();
-        $googleClient->shouldReceive('addScope')->once();
-        $googleClient->shouldReceive('refreshTokenWithAssertion')->once();
-        $googleClient->shouldReceive('getAccessToken')
-            ->once()
-            ->andReturn(['access_token' => 'test-access-token']);
-
-        $this->app->instance(Google_Client::class, $googleClient);
-
-        // Mock failed API response
         $this->mockFailedApiCall();
 
-        Log::shouldReceive('error')
+        Log::shouldReceive('log')
             ->once()
-            ->with('Failed to send FCM notification', Mockery::any());
+            ->with('error', 'Failed to send FCM notification', Mockery::any());
 
         $result = $this->fcmService
             ->withTitle('Test Title')
@@ -110,41 +100,9 @@ class FcmServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    protected function mockSuccessfulApiCall()
-    {
-        $successResponse = json_encode(['name' => 'test-message-id']);
-        $this->mockCurlExec($successResponse);
-    }
-
-    protected function mockFailedApiCall()
-    {
-        $errorResponse = json_encode(['error' => 'Test error message']);
-        $this->mockCurlExec($errorResponse);
-    }
-
-    protected function mockCurlExec($response)
-    {
-        // Override curl_exec function
-        eval('namespace DevKandil\\NotiFire; function curl_exec($ch) { return \'' . $response . '\';}');
-        eval('namespace DevKandil\\NotiFire; function curl_getinfo($ch, $opt = null) { return 200; }');
-        eval('namespace DevKandil\\NotiFire; function curl_error($ch) { return ""; }');
-    }
-
     #[Test]
     public function it_can_set_raw_message_and_send()
     {
-        // Mock Google_Client
-        $googleClient = Mockery::mock(Google_Client::class);
-        $googleClient->shouldReceive('setAuthConfig')->once();
-        $googleClient->shouldReceive('addScope')->once();
-        $googleClient->shouldReceive('refreshTokenWithAssertion')->once();
-        $googleClient->shouldReceive('getAccessToken')
-            ->once()
-            ->andReturn(['access_token' => 'test-access-token']);
-
-        $this->app->instance(Google_Client::class, $googleClient);
-
-        // Mock successful API response
         $this->mockSuccessfulApiCall();
 
         $rawMessage = [
@@ -166,23 +124,12 @@ class FcmServiceTest extends TestCase
         $response = $service->send();
         $this->assertIsArray($response);
         $this->assertArrayHasKey('name', $response);
+        Http::assertSent(fn (Request $request) => $request->data() === $rawMessage);
     }
 
     #[Test]
     public function it_sends_notification_to_single_topic_successfully()
     {
-        // Mock Google_Client
-        $googleClient = Mockery::mock(Google_Client::class);
-        $googleClient->shouldReceive('setAuthConfig')->once();
-        $googleClient->shouldReceive('addScope')->once();
-        $googleClient->shouldReceive('refreshTokenWithAssertion')->once();
-        $googleClient->shouldReceive('getAccessToken')
-            ->once()
-            ->andReturn(['access_token' => 'test-access-token']);
-
-        $this->app->instance(Google_Client::class, $googleClient);
-
-        // Mock successful API response
         $this->mockSuccessfulApiCall();
 
         $result = $this->fcmService
@@ -191,23 +138,12 @@ class FcmServiceTest extends TestCase
             ->sendToTopics('news');
 
         $this->assertTrue($result);
+        Http::assertSent(fn (Request $request) => $request['message']['topic'] === 'news');
     }
 
     #[Test]
     public function it_sends_notification_to_multiple_topics_successfully()
     {
-        // Mock Google_Client
-        $googleClient = Mockery::mock(Google_Client::class);
-        $googleClient->shouldReceive('setAuthConfig')->once();
-        $googleClient->shouldReceive('addScope')->once();
-        $googleClient->shouldReceive('refreshTokenWithAssertion')->once();
-        $googleClient->shouldReceive('getAccessToken')
-            ->once()
-            ->andReturn(['access_token' => 'test-access-token']);
-
-        $this->app->instance(Google_Client::class, $googleClient);
-
-        // Mock successful API response
         $this->mockSuccessfulApiCall();
 
         $topics = ['news', 'updates'];
@@ -217,14 +153,17 @@ class FcmServiceTest extends TestCase
             ->sendToTopics($topics);
 
         $this->assertTrue($result);
+        Http::assertSent(
+            fn (Request $request) => $request['message']['condition'] === "'news' in topics || 'updates' in topics"
+        );
     }
 
     #[Test]
     public function it_fails_to_send_notification_with_empty_topics()
     {
-        Log::shouldReceive('warning')
+        Log::shouldReceive('log')
             ->once()
-            ->with('Empty topics provided');
+            ->with('warning', 'Empty topics provided', []);
 
         $result = $this->fcmService->sendToTopics('');
         $this->assertFalse($result);
@@ -233,23 +172,11 @@ class FcmServiceTest extends TestCase
     #[Test]
     public function it_handles_topic_api_error()
     {
-        // Mock Google_Client
-        $googleClient = Mockery::mock(Google_Client::class);
-        $googleClient->shouldReceive('setAuthConfig')->once();
-        $googleClient->shouldReceive('addScope')->once();
-        $googleClient->shouldReceive('refreshTokenWithAssertion')->once();
-        $googleClient->shouldReceive('getAccessToken')
-            ->once()
-            ->andReturn(['access_token' => 'test-access-token']);
-
-        $this->app->instance(Google_Client::class, $googleClient);
-
-        // Mock failed API response
         $this->mockFailedApiCall();
 
-        Log::shouldReceive('error')
+        Log::shouldReceive('log')
             ->once()
-            ->with('Failed to send FCM notification to topics', Mockery::any());
+            ->with('error', 'Failed to send FCM notification to topics', Mockery::any());
 
         $result = $this->fcmService
             ->withTitle('Test Title')
@@ -259,9 +186,13 @@ class FcmServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    protected function tearDown(): void
+    protected function mockSuccessfulApiCall(): void
     {
-        Mockery::close();
-        parent::tearDown();
+        Http::fake(['*' => Http::response(['name' => 'test-message-id'])]);
+    }
+
+    protected function mockFailedApiCall(): void
+    {
+        Http::fake(['*' => Http::response(['error' => 'Test error message'])]);
     }
 }

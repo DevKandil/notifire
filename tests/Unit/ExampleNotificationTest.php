@@ -3,7 +3,6 @@
 namespace DevKandil\NotiFire\Tests\Unit;
 
 use DevKandil\NotiFire\Enums\MessagePriority;
-use DevKandil\NotiFire\FcmMessage;
 use DevKandil\NotiFire\Notifications\ExampleNotification;
 use DevKandil\NotiFire\Tests\TestCase;
 use Illuminate\Foundation\Auth\User;
@@ -24,7 +23,7 @@ class ExampleNotificationTest extends TestCase
             use Notifiable, HasFcm;
             protected $fillable = ['fcm_token'];
         };
-        $this->notifiable->setFcmToken('fMYt3W8XSJqTMEIvYR1234:APA91bEH_3kDyFMuXO5awEcbkwqg9LDyZ8QK-9qAw3qsF-4NvUq98Y5X9iJKX2JkpRGLEN_2PXXXPmLTCWtQWYPmL3RKJki_6GVQgHGpXzD8YG9z1EUlZ6LWmjOUCxGrYD8QVnqH1234');
+        $this->notifiable->fcm_token = 'fMYt3W8XSJqTMEIvYR1234:APA91bEH_3kDyFMuXO5awEcbkwqg9LDyZ8QK-9qAw3qsF-4NvUq98Y5X9iJKX2JkpRGLEN_2PXXXPmLTCWtQWYPmL3RKJki_6GVQgHGpXzD8YG9z1EUlZ6LWmjOUCxGrYD8QVnqH1234';
     }
 
     #[Test]
@@ -47,32 +46,16 @@ class ExampleNotificationTest extends TestCase
     #[Test]
     public function it_sets_optional_parameters()
     {
-        // Create a mock of ExampleNotification that we can modify for testing
-        $notification = $this->getMockBuilder(ExampleNotification::class)
-            ->setConstructorArgs(['Test Title', 'Test Body'])
-            ->onlyMethods(['toFcm'])
-            ->getMock();
-            
-        // Configure the mock to return a custom FcmMessage
-        $notification->method('toFcm')
-            ->willReturn(
-                FcmMessage::create('Test Title', 'Test Body')
-                    ->image('test_image.jpg')
-                    ->sound('test_sound.mp3')
-                    ->clickAction('test_action')
-                    ->icon('test_icon.png')
-                    ->priority(MessagePriority::HIGH)
-                    ->data(['key' => 'value'])
-            );
+        $fcmMessage = $this->notification->toFcm($this->notifiable);
 
-        $fcmMessage = $notification->toFcm($this->notifiable);
-
-        $this->assertEquals('test_image.jpg', $fcmMessage->image);
-        $this->assertEquals('test_sound.mp3', $fcmMessage->sound);
-        $this->assertEquals('test_action', $fcmMessage->clickAction);
-        $this->assertEquals('test_icon.png', $fcmMessage->icon);
+        $this->assertEquals('https://example.com/notification-image.jpg', $fcmMessage->image);
+        $this->assertEquals('default', $fcmMessage->sound);
+        $this->assertEquals('OPEN_ACTIVITY', $fcmMessage->clickAction);
+        $this->assertEquals('notification_icon', $fcmMessage->icon);
+        $this->assertEquals('#FF5733', $fcmMessage->color);
         $this->assertEquals(MessagePriority::HIGH, $fcmMessage->priority);
-        $this->assertEquals(['key' => 'value'], $fcmMessage->data);
+        $this->assertArrayHasKey('notification_id', $fcmMessage->data);
+        $this->assertArrayHasKey('timestamp', $fcmMessage->data);
     }
 
     #[Test]

@@ -21,7 +21,7 @@ class HasFcmTest extends TestCase
     public function it_sets_and_gets_fcm_token()
     {
         $token = 'fMYt3W8XSJqTMEIvYR1234:APA91bEH_3kDyFMuXO5awEcbkwqg9LDyZ8QK-9qAw3qsF-4NvUq98Y5X9iJKX2JkpRGLEN_2PXXXPmLTCWtQWYPmL3RKJki_6GVQgHGpXzD8YG9z1EUlZ6LWmjOUCxGrYD8QVnqH1234';
-        $this->model->setFcmToken($token);
+        $this->model->fcm_token = $token;
 
         $this->assertEquals($token, $this->model->getFcmToken());
     }
@@ -30,16 +30,16 @@ class HasFcmTest extends TestCase
     public function it_returns_fcm_token_for_notification_routing()
     {
         $token = 'fMYt3W8XSJqTMEIvYR1234:APA91bEH_3kDyFMuXO5awEcbkwqg9LDyZ8QK-9qAw3qsF-4NvUq98Y5X9iJKX2JkpRGLEN_2PXXXPmLTCWtQWYPmL3RKJki_6GVQgHGpXzD8YG9z1EUlZ6LWmjOUCxGrYD8QVnqH1234';
-        $this->model->setFcmToken($token);
+        $this->model->fcm_token = $token;
 
-        $this->assertEquals($token, $this->model->routeNotificationForFcm());
+        $this->assertEquals($token, $this->model->routeNotificationForFcm(null));
     }
 
     #[Test]
     public function it_returns_null_when_fcm_token_not_set()
     {
         $this->assertNull($this->model->getFcmToken());
-        $this->assertNull($this->model->routeNotificationForFcm());
+        $this->assertNull($this->model->routeNotificationForFcm(null));
     }
 }
 
